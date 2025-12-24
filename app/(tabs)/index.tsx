@@ -1,98 +1,188 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  TextInput,
+  StyleSheet,
+} from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { useState, useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import { router } from "expo-router";
+import { useJobs } from "../context/JobsContext";
 
-export default function HomeScreen() {
+type Job = {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  contact: string;
+};
+
+const JOBS: Job[] = [
+  {
+    id: "1",
+    title: "Shop Helper",
+    company: "Sri Lakshmi Stores",
+    location: "Chennai",
+    contact: "9876543210",
+  },
+  {
+    id: "2",
+    title: "Delivery Boy",
+    company: "FastDrop",
+    location: "Coimbatore",
+    contact: "9123456780",
+  },
+  {
+    id: "3",
+    title: "Tailor",
+    company: "Fashion Hub",
+    location: "Madurai",
+    contact: "9000011111",
+  },
+];
+
+export default function JobsScreen() {
+  const { jobs, savedJobs, toggleSaveJob } = useJobs();
+
+  const [searchText, setSearchText] = useState("");
+  const [selectedLocation, setSelectedLocation] = useState("All");
+
+  const [visibleJobs, setVisibleJobs] = useState(jobs);
+  const locations = ["All", "Chennai", "Madurai", "Coimbatore"];
+
+  const filteredJobs = jobs.filter((job) => {
+    const matchesSearch =
+      job.title.toLowerCase().includes(searchText.toLowerCase()) ||
+      job.company.toLowerCase().includes(searchText.toLowerCase()) ||
+      job.location.toLowerCase().includes(searchText.toLowerCase());
+  
+    const matchesLocation =
+      selectedLocation === "All" || job.location === selectedLocation;
+  
+    return matchesSearch && matchesLocation;
+  });
+  
+  
+  useFocusEffect(
+    useCallback(() => {
+      setVisibleJobs(jobs);
+    }, [jobs])
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <View style={{ flex: 1, padding: 16 }}>
+      <TextInput
+        placeholder="Search jobs by title, company, or location"
+        value={searchText}
+        onChangeText={setSearchText}
+        style={{
+          backgroundColor: "#fff",
+          padding: 12,
+          borderRadius: 8,
+          marginBottom: 12,
+          borderWidth: 1,
+          borderColor: "#ddd",
+        }}
+      />
+      <View style={{ flexDirection: "row", marginBottom: 12 }}>
+        {locations.map((loc) => (
+          <TouchableOpacity
+            key={loc}
+            onPress={() => setSelectedLocation(loc)}
+            style={{
+              paddingVertical: 6,
+              paddingHorizontal: 12,
+              borderRadius: 16,
+              marginRight: 8,
+              backgroundColor:
+                selectedLocation === loc ? "#2563eb" : "#e5e7eb",
+            }}
+          >
+            <Text
+              style={{
+                color: selectedLocation === loc ? "#fff" : "#000",
+                fontSize: 12,
+              }}
+            >
+              {loc}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+
+
+      <FlatList
+        data={filteredJobs}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <View style={{ padding: 12, marginBottom: 12, backgroundColor: "#fff", borderRadius: 8 }}>
+            <TouchableOpacity
+              onPress={() => toggleSaveJob(item.id)}
+              style={{ marginTop: 6 }}
+            >
+              <Text
+                style={{
+                  color: savedJobs.includes(item.id) ? "#dc2626" : "#2563eb",
+                  fontWeight: "bold",
+                }}
+              >
+                {savedJobs.includes(item.id) ? "Unsave" : "Save"}
+              </Text>
+            </TouchableOpacity>
+
+            <Text style={{ fontSize: 16, fontWeight: "bold" }}>{item.title}</Text>
+            <Text>{item.company}</Text>
+            <Text>{item.location}</Text>
+
+            <TouchableOpacity
+              style={{ marginTop: 8 }}
+              onPress={() => router.push(`/job/${item.id}`)}
+            >
+              <Text style={{ color: "#2563eb" }}>View Details</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    padding: 20,
+    backgroundColor: "#f5f5f5",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  header: {
+    fontSize: 26,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginBottom: 20,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  card: {
+    backgroundColor: "#fff",
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 15,
+    elevation: 3,
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+  button: {
+    marginTop: 10,
+    backgroundColor: "#2563eb",
+    padding: 10,
+    borderRadius: 6,
+    alignItems: "center",
+  },
+  buttonText: {
+    color: "#fff",
+    fontWeight: "bold",
   },
 });
